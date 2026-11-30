@@ -1,0 +1,18 @@
+# Harness around the reference implementation of pco (Rust), used only for
+# differential tests and speed comparisons of pcodec.zig. Built inside
+# Docker; see run.sh.
+[package]
+name = "pco-ref"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+pco = { path = "/pco/pco" }
+half = "2.0.0"
+
+[profile.release]
+opt-level = 3
+lto = "fat"
+codegen-units = 1
+panic = "abort"

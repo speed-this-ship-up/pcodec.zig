@@ -1,0 +1,18 @@
+pcodec.zig
+Copyright 2026 the pcodec.zig authors (see AUTHORS.md)
+
+This product is an implementation in Zig of the pco format, and a port of
+the algorithms of the reference implementation:
+
+    Pcodec (pco)
+    https://github.com/pcodec/pcodec
+    Copyright the Pcodec authors
+    Licensed under the Apache License, Version 2.0
+
+The files in testdata/compat/ were written by released versions of that
+implementation and are copied from its repository.
+
+The partial sorting primitives in src/compress/sort_utils.zig are adapted,
+by way of pco, from the pattern-defeating quicksort of the Rust standard
+library (https://github.com/rust-lang/rust), licensed under the Apache
+License, Version 2.0, or the MIT license.
