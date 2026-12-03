@@ -11,26 +11,30 @@ reference implementation reads what this one writes.
 
 * **Compatible.** Wrapped format versions 0 to 4.1 and standalone versions 0
   to 3; all eleven number types; every mode and delta encoding. Checked
-  against the reference implementation in both directions on 303
+  against the reference implementation in both directions on 323
   combinations of data and settings.
 * **Safe on hostile input.** Corrupt, truncated or malicious data is an
   error with a reason, never a crash, a hang or an allocation the data has
   not earned. See [Untrusted input](#untrusted-input).
-* **Fast.** On one core it compresses 1.5 times and decompresses 1.7 times
-  as fast as the reference implementation on x86-64, and 1.6 and 1.7 times
-  on AArch64 (geometric means over 20 datasets), with files as small or
-  smaller. Compression is faster on every dataset on both, by 1.2 to 2.3
-  times. Decompression is faster on every dataset on both, by up to 2.2
-  times on x86-64 and 2.3 on AArch64, where chunks are decoded two at a
-  time; a column of one constant has no stable figure there for either
-  program. With every core of a 14-core AArch64 machine loaded it is 1.65
-  and 1.6 times as fast, and its parallel compressor is 11 to 14 times as
-  fast on 14 threads as on one. See
+* **Fast.** On one core it compresses 2.15 times and decompresses 1.91
+  times as fast as the reference implementation on x86-64, and 1.87 and
+  1.93 times on AArch64 (geometric means over 20 datasets; the AArch64
+  comparison was measured before the `asm` pass), with payloads as small
+  or smaller without the chunk index (`0.53 %` smaller in the geometric
+  mean, up to `7.7 %`). Every dataset is faster on both: compression by
+  1.32 to 4.46 times on x86-64 and 1.30 to 4.13 on AArch64, decompression
+  by 1.24 to 2.40 times on x86-64 and 1.25 to 4.14 on AArch64, where
+  chunks are decoded two at a time (a column of one constant still varies
+  from run to run there). With every core of a 14-core AArch64 machine
+  loaded it is 1.97 and 1.83 times as fast, and its parallel compressor is
+  9.7 to 13.6 times as fast on 14 threads as on one. See
   [docs/benchmarks.md](docs/benchmarks.md).
 * **Small.** No dependencies but the Zig standard library. Built for
-  size, the command-line tool is 0.6 MB and the shared library 0.37 MB;
-  built for speed for one processor, 1.4 and 0.72 MB, and 2.6 and 1.7 MB
-  with a copy of the codec for each of three x86-64 levels (below).
+  size for one processor, the stripped command-line tool is 0.97 MiB and
+  the shared library 0.81 MiB (2.45 and 2.09 MiB with all three x86-64
+  levels); built for speed for one processor, 1.65 and 1.26 MiB, and
+  3.72 and 2.97 MiB with a copy of the codec for each of three x86-64
+  levels (below).
 * **One binary for every processor.** The tool and the C libraries carry
   the codec compiled for several processor levels and run the highest one
   the processor supports: on x86-64 the baseline, AVX2 and AVX-512, on
@@ -219,10 +223,13 @@ from the extension, `.npy` or `.csv`, or from `--input-format`. A file named
 for a range of numbers and `--threads`, which use the chunk index of a file
 to read only the chunks needed and to decode several at a time;
 `pcodec help` lists them. Input is streamed, so files larger
-than memory are fine: compression holds four times `--chunk-n` numbers per
-thread at most, decompression one chunk, or on `--threads` two chunks per
-thread and 4 million numbers at most. The output is the same bytes whatever
-the number of threads.
+than memory are fine: compression holds one `--chunk-n` chunk on one
+thread or a ring buffer of `threads + 4` chunks on `--threads` (plus up
+to three compressed chunks per thread waiting to be written);
+decompression holds one chunk, or on `--threads` double-buffered rounds
+of up to `2 * step * threads` chunks (`step` is 2 with pair decoding on
+AArch64, 1 on x86-64, with the per-round cap between `2^22` and `2^25`
+numbers). The output is the same bytes whatever the number of threads.
 
 Output appears under its name only once it is complete, with the
 permissions of the file it replaces or else of the input; a run that fails
@@ -258,7 +265,7 @@ memory the program owns:
   the count of numbers of each page.
 
 `zig build` installs the header, `libpcodec.a` and `libpcodec.so`. Both
-define the 30 functions of the header and nothing else, and use the C
+define the 31 functions of the header and nothing else, and use the C
 library of the program for memory and threads. The archive is linked with
 `-lm` and takes one helper, `__truncdfhf2` (the conversion to half floats
 on x86-64), from the runtime of the C compiler: it was linked and run with
