@@ -1,0 +1,6 @@
+name = "pcodec"
+version = "0.1.0"
+defaultTargets = ["Pcodec"]
+
+[[lean_lib]]
+name = "Pcodec"
